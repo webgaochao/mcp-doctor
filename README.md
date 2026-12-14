@@ -113,7 +113,7 @@ MCP 安全审计报告 — examples/mcp.insecure.json
 ## 编程式 API 调用
 
 ```js
-import { loadConfigFile, checkConfig, auditConfig, redactConfig } from "mcp-doctor";
+import { loadConfigFile, checkConfig, auditConfig, redactConfig } from "@webgaochao/mcp-doctor";
 
 const parsed = await loadConfigFile("./examples/mcp.valid.json");
 const checkReport = checkConfig(parsed, { checkPath: false });

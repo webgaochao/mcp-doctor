@@ -2,6 +2,15 @@
 
 本项目变更记录遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，版本号遵循 [Semantic Versioning](https://semver.org/)。
 
+## [0.1.1] - 2026-12-14
+
+### Added
+- `parser` 支持零依赖解析带 `//` 行注释、`/* ... */` 块注释及尾逗号的 JSONC 配置文件（PR #5，Closes #2）。
+- `check` 与 `audit` 命令新增 `--ignore-rule <ids>` 参数及 API `ignoreRules` 选项，支持大小写不敏感的规则过滤与同步重算摘要/退出码（PR #6，Closes #3）。
+
+### Changed
+- 将 npm 包名调整为 `@webgaochao/mcp-doctor` 并配置 `publishConfig.access = "public"`，避免与公共注册表同名包冲突。
+
 ## [0.1.0] - 2026-12-14
 
 ### Added

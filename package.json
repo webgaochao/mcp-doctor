@@ -1,6 +1,6 @@
 {
-  "name": "mcp-doctor",
-  "version": "0.1.0",
+  "name": "@webgaochao/mcp-doctor",
+  "version": "0.1.1",
   "description": "Zero-dependency CLI to validate, security-audit, redact, and diff MCP (Model Context Protocol) configuration files.",
   "type": "module",
   "main": "./src/index.js",
@@ -42,6 +42,9 @@
   "license": "MIT",
   "engines": {
     "node": ">=20.0.0"
+  },
+  "publishConfig": {
+    "access": "public"
   },
   "repository": {
     "type": "git",
