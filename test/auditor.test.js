@@ -113,3 +113,28 @@ test("ignoreRules 支持大小写不敏感地跳过指定审计规则并同步�
   assert.equal(filtered.ok, true);
   assert.equal(filtered.summary.total, 0);
 });
+
+test("能够审计 Codex config.toml 的 http_headers 硬编码凭据与不安全远端协议，且不误报 env_http_headers", () => {
+  const fakeOpenAiKey = ["sk", "proj", "UnitTestTomlFakeKey00000000000000"].join("-");
+  const toml = `
+[mcp_servers.risky]
+url = "http://mcp.example.com/sse"
+env_http_headers = { "X-Api-Key" = "SAFE_ENV_VAR_NAME_ONLY" }
+
+[mcp_servers.risky.http_headers]
+Authorization = "Bearer demo-hardcoded-codex-token-999"
+
+[mcp_servers.risky.env]
+OPENAI_API_KEY = "${fakeOpenAiKey}"
+`;
+
+  const parsed = parseConfigContent(toml, "codex.toml");
+  const report = auditConfig(parsed);
+  const ruleIds = new Set(report.issues.map((item) => item.ruleId));
+
+  assert.equal(report.ok, false);
+  assert.ok(ruleIds.has("SEC001"));
+  assert.ok(ruleIds.has("SEC002"));
+  assert.ok(ruleIds.has("SEC004"));
+  assert.equal(JSON.stringify(report).includes(fakeOpenAiKey), false);
+});

@@ -133,8 +133,8 @@ export function auditConfig(parsed, options = {}) {
     }
     const prefix = `${parsed.containerPath.join(".")}.${name}`;
 
-    // 1. 审计 env 与 headers 中的密钥泄漏风险
-    for (const mapKey of ["env", "headers"]) {
+    // 1. 审计 env、headers 与 Codex http_headers 中的密钥泄漏风险
+    for (const mapKey of ["env", "headers", "http_headers"]) {
       const mapping = config[mapKey];
       if (!isPlainObject(mapping)) continue;
 

@@ -98,7 +98,7 @@ export function diffConfigs(leftParsed, rightParsed) {
       changes.push({ field: "url", left: leftUrl, right: rightUrl });
     }
 
-    for (const mapKey of ["env", "headers"]) {
+    for (const mapKey of ["env", "headers", "http_headers"]) {
       const mapDiffs = diffStringMap(leftCfg[mapKey], rightCfg[mapKey]);
       for (const item of mapDiffs) {
         changes.push({

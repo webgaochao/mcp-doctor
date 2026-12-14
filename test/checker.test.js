@@ -125,3 +125,41 @@ test("未闭合的块注释或非法尾随语法仍抛出 INVALID_JSON 错误", 
     (err) => err.code === "INVALID_JSON"
   );
 });
+
+test("原生支持 OpenAI Codex config.toml（含多行数组、带引号表名、内联表与 http_headers）", () => {
+  const toml = `
+# Codex 配置
+model = "gpt-5"
+
+[mcp_servers.filesystem]
+command = "npx"
+args = [
+  "-y",
+  "@modelcontextprotocol/server-filesystem@0.6.2",
+  ".",
+]
+env = { LOG_LEVEL = "info" }
+
+[mcp_servers."remote-docs"]
+url = "https://mcp.example.com/sse#v1" # 行尾注释不应破坏 URL 中的 #
+
+[mcp_servers."remote-docs".http_headers]
+Authorization = "Bearer \${DOCS_TOKEN}"
+`;
+
+  const parsed = parseConfigContent(toml, "config.toml");
+  assert.equal(parsed.format, "codex-toml");
+  assert.equal(parsed.servers.length, 2);
+  assert.equal(parsed.raw.mcp_servers["remote-docs"].url, "https://mcp.example.com/sse#v1");
+
+  const report = checkConfig(parsed, { checkPath: false });
+  assert.equal(report.ok, true);
+  assert.equal(report.summary.total, 0);
+});
+
+test("非法 TOML 语法抛出 INVALID_TOML 错误", () => {
+  assert.throws(
+    () => parseConfigContent('[mcp_servers.bad]\nargs = ["unclosed"\n', "broken.toml"),
+    (err) => err.code === "INVALID_TOML"
+  );
+});
