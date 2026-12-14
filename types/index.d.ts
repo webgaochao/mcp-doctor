@@ -46,6 +46,11 @@ export interface CheckOptions {
   checkPath?: boolean;
   pathDirs?: string[];
   baseDir?: string;
+  ignoreRules?: string[];
+}
+
+export interface AuditOptions {
+  ignoreRules?: string[];
 }
 
 export interface RedactChange {
@@ -91,7 +96,7 @@ export function loadConfigFile(filePath: string): Promise<ParsedConfig>;
 export function detectTransport(serverConfig: unknown): TransportKind;
 export function checkConfig(parsed: ParsedConfig, options?: CheckOptions): DiagnosticReport;
 export function summarizeIssues(issues: Array<{ severity: string }>): DiagnosticSummary;
-export function auditConfig(parsed: ParsedConfig): DiagnosticReport;
+export function auditConfig(parsed: ParsedConfig, options?: AuditOptions): DiagnosticReport;
 export function matchKnownSecret(value: string): string | null;
 export function isEnvPlaceholder(value: string): boolean;
 export function maskPreview(value: string): string;

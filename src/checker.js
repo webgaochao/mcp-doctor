@@ -95,6 +95,29 @@ function looksLikeLocalFileArg(arg) {
 }
 
 /**
+ * 按规则编号列表（大小写不敏感）过滤被忽略的诊断条目。
+ * @param {Array<{ ruleId: string }>} issues
+ * @param {Iterable<string> | undefined} ignoreRules
+ */
+export function filterIgnoredIssues(issues, ignoreRules) {
+  if (!ignoreRules) {
+    return issues;
+  }
+  const ignored = new Set();
+  for (const rawRule of ignoreRules) {
+    if (typeof rawRule !== "string") continue;
+    const normalized = rawRule.trim().toUpperCase();
+    if (normalized) {
+      ignored.add(normalized);
+    }
+  }
+  if (ignored.size === 0) {
+    return issues;
+  }
+  return issues.filter((item) => !ignored.has(String(item.ruleId).toUpperCase()));
+}
+
+/**
  * 统计检查结果摘要。
  * @param {Array<{ severity: string }>} issues
  */
@@ -113,10 +136,11 @@ export function summarizeIssues(issues) {
 /**
  * 校验解析后的 MCP 配置结构、命令路径与基础参数有效性。
  * @param {ReturnType<import("./parser.js").parseConfigContent>} parsed
- * @param {{ checkPath?: boolean, pathDirs?: string[], baseDir?: string }} [options]
+ * @param {{ checkPath?: boolean, pathDirs?: string[], baseDir?: string, ignoreRules?: string[] }} [options]
  */
 export function checkConfig(parsed, options = {}) {
   const checkPath = options.checkPath !== false;
+  const ignoreRules = options.ignoreRules;
   const pathDirs =
     options.pathDirs ?? (process.env.PATH || "").split(path.delimiter).filter(Boolean);
   const baseDir =
@@ -136,7 +160,8 @@ export function checkConfig(parsed, options = {}) {
       message: "未找到受支持的 MCP 配置根节点（期望 `mcpServers`、`servers` 或 `mcp.servers` 对象）。",
       suggestion: "请将 MCP 服务定义放在顶层 `mcpServers` 或 `servers` 对象下。"
     });
-    const summary = summarizeIssues(issues);
+    const filtered = filterIgnoredIssues(issues, ignoreRules);
+    const summary = summarizeIssues(filtered);
     return {
       command: "check",
       filePath: parsed.filePath,
@@ -144,7 +169,7 @@ export function checkConfig(parsed, options = {}) {
       serverCount: 0,
       ok: summary.errors === 0,
       summary,
-      issues
+      issues: filtered
     };
   }
 
@@ -330,7 +355,8 @@ export function checkConfig(parsed, options = {}) {
     }
   }
 
-  const summary = summarizeIssues(issues);
+  const filtered = filterIgnoredIssues(issues, ignoreRules);
+  const summary = summarizeIssues(filtered);
   return {
     command: "check",
     filePath: parsed.filePath,
@@ -338,6 +364,6 @@ export function checkConfig(parsed, options = {}) {
     serverCount: parsed.servers.length,
     ok: summary.errors === 0,
     summary,
-    issues
+    issues: filtered
   };
 }

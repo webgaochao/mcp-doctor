@@ -1,5 +1,5 @@
 import { getServerUrlField, isPlainObject } from "./parser.js";
-import { summarizeIssues } from "./checker.js";
+import { filterIgnoredIssues, summarizeIssues } from "./checker.js";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "::1", "[::1]", "0.0.0.0"]);
 
@@ -98,8 +98,10 @@ function findUnpinnedPackageArg(command, args) {
 /**
  * 对解析后的 MCP 配置执行安全审计。
  * @param {ReturnType<import("./parser.js").parseConfigContent>} parsed
+ * @param {{ ignoreRules?: string[] }} [options]
  */
-export function auditConfig(parsed) {
+export function auditConfig(parsed, options = {}) {
+  const ignoreRules = options.ignoreRules;
   const issues = [];
 
   if (!parsed.containerPath) {
@@ -111,15 +113,16 @@ export function auditConfig(parsed) {
       message: "未找到受支持的 MCP 配置根节点，无法执行安全审计。",
       suggestion: "请先运行 `mcp-doctor check` 修正配置文件结构。"
     });
-    const summary = summarizeIssues(issues);
+    const filtered = filterIgnoredIssues(issues, ignoreRules);
+    const summary = summarizeIssues(filtered);
     return {
       command: "audit",
       filePath: parsed.filePath,
       format: parsed.format,
       serverCount: 0,
-      ok: false,
+      ok: summary.errors === 0,
       summary,
-      issues
+      issues: filtered
     };
   }
 
@@ -280,7 +283,8 @@ export function auditConfig(parsed) {
     }
   }
 
-  const summary = summarizeIssues(issues);
+  const filtered = filterIgnoredIssues(issues, ignoreRules);
+  const summary = summarizeIssues(filtered);
   return {
     command: "audit",
     filePath: parsed.filePath,
@@ -288,6 +292,6 @@ export function auditConfig(parsed) {
     serverCount: parsed.servers.length,
     ok: summary.errors === 0,
     summary,
-    issues
+    issues: filtered
   };
 }

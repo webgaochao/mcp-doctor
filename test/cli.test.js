@@ -70,3 +70,27 @@ test("CLI diff 正常输出差异，缺失文件返回退出码 2", () => {
   assert.equal(missing.code, 2);
   assert.ok(missing.stderr.length > 0);
 });
+
+test("CLI --ignore-rule 支持逗号分隔与重复传参并影响退出码", () => {
+  const res = runCli([
+    "audit",
+    "examples/mcp.insecure.json",
+    "--ignore-rule",
+    "SEC002,sec004",
+    "--ignore-rule=SEC007",
+    "--format",
+    "json"
+  ]);
+  assert.equal(res.code, 0);
+  const parsed = JSON.parse(res.stdout);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.summary.errors, 0);
+  const remainingRules = new Set(parsed.issues.map((item) => item.ruleId));
+  assert.equal(remainingRules.has("SEC002"), false);
+  assert.equal(remainingRules.has("SEC004"), false);
+  assert.equal(remainingRules.has("SEC007"), false);
+  assert.ok(remainingRules.has("SEC003"));
+
+  const invalid = runCli(["audit", "examples/mcp.insecure.json", "--ignore-rule"]);
+  assert.equal(invalid.code, 2);
+});
