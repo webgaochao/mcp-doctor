@@ -75,14 +75,127 @@ export function locateServersContainer(raw) {
 }
 
 /**
- * 解析 MCP 配置文件文本内容并返回归一化结构。
+ * 移除 JSONC 文本中的单行注释（//）、块注释（/* ... *\/）与尾逗号，
+ * 同时完整保留双引号字符串字面量内的字符（如 URL 中的 "https://"）。
+ * @param {string} rawText
+ * @returns {string}
+ */
+export function stripJsonCommentsAndTrailingCommas(rawText) {
+  let withoutComments = "";
+  let inString = false;
+  let escaped = false;
+
+  for (let i = 0; i < rawText.length; i += 1) {
+    const ch = rawText[i];
+    const next = rawText[i + 1];
+
+    if (inString) {
+      withoutComments += ch;
+      if (escaped) {
+        escaped = false;
+      } else if (ch === "\\") {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inString = true;
+      withoutComments += ch;
+      continue;
+    }
+
+    // 单行注释：跳过到行尾并保留换行符
+    if (ch === "/" && next === "/") {
+      i += 2;
+      while (i < rawText.length && rawText[i] !== "\n" && rawText[i] !== "\r") {
+        i += 1;
+      }
+      if (i < rawText.length) {
+        withoutComments += rawText[i];
+      }
+      continue;
+    }
+
+    // 块注释：跳过到 */ 并保留内部换行，未闭合则报错
+    if (ch === "/" && next === "*") {
+      i += 2;
+      let closed = false;
+      while (i < rawText.length) {
+        if (rawText[i] === "*" && rawText[i + 1] === "/") {
+          i += 1;
+          closed = true;
+          break;
+        }
+        if (rawText[i] === "\n" || rawText[i] === "\r") {
+          withoutComments += rawText[i];
+        }
+        i += 1;
+      }
+      if (!closed) {
+        throw new SyntaxError("未闭合的块注释 /*");
+      }
+      withoutComments += " ";
+      continue;
+    }
+
+    withoutComments += ch;
+  }
+
+  // 移除非字符串内的对象/数组尾逗号
+  let result = "";
+  inString = false;
+  escaped = false;
+
+  for (let i = 0; i < withoutComments.length; i += 1) {
+    const ch = withoutComments[i];
+
+    if (inString) {
+      result += ch;
+      if (escaped) {
+        escaped = false;
+      } else if (ch === "\\") {
+        escaped = true;
+      } else if (ch === '"') {
+        inString = false;
+      }
+      continue;
+    }
+
+    if (ch === '"') {
+      inString = true;
+      result += ch;
+      continue;
+    }
+
+    if (ch === ",") {
+      let j = i + 1;
+      while (j < withoutComments.length && /\s/.test(withoutComments[j])) {
+        j += 1;
+      }
+      if (withoutComments[j] === "}" || withoutComments[j] === "]") {
+        continue;
+      }
+    }
+
+    result += ch;
+  }
+
+  return result;
+}
+
+/**
+ * 解析 MCP 配置文件文本内容（支持标准 JSON 与 JSONC）并返回归一化结构。
  * @param {string} rawText
  * @param {string} [filePath="<memory>"]
  */
 export function parseConfigContent(rawText, filePath = "<memory>") {
   let raw;
   try {
-    raw = JSON.parse(rawText);
+    const normalized = stripJsonCommentsAndTrailingCommas(rawText);
+    raw = JSON.parse(normalized);
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
     const parseError = new Error(`JSON 解析失败 (${filePath}): ${message}`);
