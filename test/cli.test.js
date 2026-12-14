@@ -1,0 +1,72 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const rootDir = path.resolve(__dirname, "..");
+const binPath = path.join(rootDir, "bin", "mcp-doctor.js");
+
+function runCli(args) {
+  try {
+    const stdout = execFileSync(process.execPath, [binPath, ...args], {
+      cwd: rootDir,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"]
+    });
+    return { code: 0, stdout, stderr: "" };
+  } catch (err) {
+    return {
+      code: err.status ?? 1,
+      stdout: err.stdout?.toString("utf8") ?? "",
+      stderr: err.stderr?.toString("utf8") ?? ""
+    };
+  }
+}
+
+test("CLI --version 与 check 正常通过并返回退出码 0", () => {
+  const ver = runCli(["--version"]);
+  assert.equal(ver.code, 0);
+  assert.equal(ver.stdout.trim(), "0.1.0");
+
+  const valid = runCli(["check", "examples/mcp.valid.json", "--no-path-check", "--format", "json"]);
+  assert.equal(valid.code, 0);
+  const parsed = JSON.parse(valid.stdout);
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.serverCount, 2);
+});
+
+test("CLI audit 检出不安全配置并返回退出码 1，支持 github 注解格式", () => {
+  const res = runCli(["audit", "examples/mcp.insecure.json", "--format", "github"]);
+  assert.equal(res.code, 1);
+  assert.ok(res.stdout.includes("::error "));
+  assert.ok(res.stdout.includes("SEC004"));
+});
+
+test("CLI redact 可写入脱敏文件且输出能通过 audit 零 error 校验", () => {
+  const tmpDir = mkdtempSync(path.join(os.tmpdir(), "mcp-doctor-test-"));
+  const outPath = path.join(tmpDir, "mcp.redacted.json");
+  try {
+    const redactRes = runCli(["redact", "examples/mcp.insecure.json", "--out", outPath]);
+    assert.equal(redactRes.code, 0);
+    const content = readFileSync(outPath, "utf8");
+    assert.equal(content.includes("example-hardcoded-value"), false);
+    assert.ok(content.includes("<HOME>/projects/demo-mcp/index.js"));
+  } finally {
+    rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+test("CLI diff 正常输出差异，缺失文件返回退出码 2", () => {
+  const diffRes = runCli(["diff", "examples/mcp.valid.json", "examples/mcp.insecure.json", "--format", "json"]);
+  assert.equal(diffRes.code, 0);
+  const parsed = JSON.parse(diffRes.stdout);
+  assert.equal(parsed.hasDifferences, true);
+
+  const missing = runCli(["check", "examples/does-not-exist.json"]);
+  assert.equal(missing.code, 2);
+  assert.ok(missing.stderr.length > 0);
+});

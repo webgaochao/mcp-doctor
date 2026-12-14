@@ -1,0 +1,54 @@
+{
+  "name": "mcp-doctor",
+  "version": "0.1.0",
+  "description": "Zero-dependency CLI to validate, security-audit, redact, and diff MCP (Model Context Protocol) configuration files.",
+  "type": "module",
+  "main": "./src/index.js",
+  "types": "./types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "import": "./src/index.js"
+    }
+  },
+  "bin": {
+    "mcp-doctor": "./bin/mcp-doctor.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "types",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "smoke": "node bin/mcp-doctor.js check examples/mcp.valid.json --no-path-check"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "cli",
+    "linter",
+    "security",
+    "audit",
+    "codex",
+    "claude-code",
+    "cursor",
+    "developer-tools"
+  ],
+  "author": "Chao Gao (@webgaochao)",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/webgaochao/mcp-doctor.git"
+  },
+  "bugs": {
+    "url": "https://github.com/webgaochao/mcp-doctor/issues"
+  },
+  "homepage": "https://github.com/webgaochao/mcp-doctor#readme"
+}

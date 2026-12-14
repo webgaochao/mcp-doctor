@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "local-tool": {
+      "command": "node",
+      "args": ["/Users/alice/projects/demo-mcp/index.js"],
+      "env": {
+        "OPENAI_API_KEY": "example-hardcoded-value-replace-me-9a8b7c6d"
+      }
+    },
+    "remote-api": {
+      "url": "http://mcp.example.com/v1?api_key=demo-query-secret-value",
+      "headers": {
+        "Authorization": "Bearer example-demo-bearer-token-do-not-use"
+      }
+    },
+    "unpinned-tool": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-memory"]
+    }
+  }
+}
