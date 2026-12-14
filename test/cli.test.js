@@ -39,11 +39,29 @@ test("CLI --version 与 check 正常通过并返回退出码 0", () => {
   assert.equal(parsed.serverCount, 2);
 });
 
-test("CLI audit 检出不安全配置并返回退出码 1，支持 github 注解格式", () => {
+test("CLI audit 检出不安全配置并返回退出码 1，支持 github 注解格式与 sarif 格式", () => {
   const res = runCli(["audit", "examples/mcp.insecure.json", "--format", "github"]);
   assert.equal(res.code, 1);
   assert.ok(res.stdout.includes("::error "));
   assert.ok(res.stdout.includes("SEC004"));
+
+  const sarifRes = runCli(["audit", "examples/mcp.insecure.json", "--format", "sarif"]);
+  assert.equal(sarifRes.code, 1);
+  const sarif = JSON.parse(sarifRes.stdout);
+  assert.equal(sarif.version, "2.1.0");
+  assert.equal(sarif.runs.length, 1);
+  assert.ok(sarif.runs[0].results.some((r) => r.ruleId === "SEC004" && r.level === "error"));
+  assert.ok(sarif.runs[0].results.some((r) => r.ruleId === "SEC003" && r.level === "warning"));
+  assert.ok(sarif.runs[0].results.some((r) => r.ruleId === "SEC007" && r.level === "note"));
+  assert.equal(sarifRes.stdout.includes("example-hardcoded-value"), false);
+
+  const validSarif = runCli(["check", "examples/mcp.valid.json", "--no-path-check", "--format", "sarif"]);
+  assert.equal(validSarif.code, 0);
+  const validDoc = JSON.parse(validSarif.stdout);
+  assert.deepEqual(validDoc.runs[0].results, []);
+
+  const badDiffSarif = runCli(["diff", "examples/mcp.valid.json", "examples/mcp.insecure.json", "--format", "sarif"]);
+  assert.equal(badDiffSarif.code, 2);
 });
 
 test("CLI redact 可写入脱敏文件且输出能通过 audit 零 error 校验", () => {

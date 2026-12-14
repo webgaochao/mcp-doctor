@@ -1,5 +1,5 @@
 export type Severity = "error" | "warn" | "info";
-export type OutputFormat = "text" | "json" | "github";
+export type OutputFormat = "text" | "json" | "github" | "sarif";
 export type TransportKind = "stdio" | "http" | "ambiguous" | "unknown";
 
 export interface ParsedServer {
