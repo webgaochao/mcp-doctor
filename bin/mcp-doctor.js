@@ -28,13 +28,13 @@ function getHelpText() {
   return `mcp-doctor — 零依赖 MCP 配置诊断、安全审计、脱敏导出与差异比对工具
 
 用法:
-  mcp-doctor check <config.json> [--format text|json|github] [--strict] [--no-path-check] [--ignore-rule <id1,id2>]
-  mcp-doctor audit <config.json> [--format text|json|github] [--strict] [--ignore-rule <id1,id2>]
+  mcp-doctor check <config.json> [--format text|json|github|sarif] [--strict] [--no-path-check] [--ignore-rule <id1,id2>]
+  mcp-doctor audit <config.json> [--format text|json|github|sarif] [--strict] [--ignore-rule <id1,id2>]
   mcp-doctor redact <config.json> [--out <output.json>] [--keep-paths] [--format text|json]
   mcp-doctor diff <left.json> <right.json> [--format text|json]
 
 选项:
-  --format <fmt>        输出格式：text（默认）、json、github（仅 check/audit）
+  --format <fmt>        输出格式：text（默认）、json、github、sarif（github/sarif 仅 check/audit）
   --strict              将 warning 也视为失败（返回退出码 1）
   --no-path-check       check 时跳过本机 PATH 与脚本路径存在性检查
   --ignore-rule <ids>   跳过指定规则编号（逗号分隔或重复传参，如 SEC007,SEC006）
@@ -82,7 +82,7 @@ function parseArgs(argv) {
     } else if (token === "--format") {
       const next = argv[i + 1];
       if (!next || next.startsWith("-")) {
-        throw Object.assign(new Error("参数 `--format` 缺少取值（text|json|github）。"), {
+        throw Object.assign(new Error("参数 `--format` 缺少取值（text|json|github|sarif）。"), {
           code: "INVALID_ARGS"
         });
       }
@@ -155,8 +155,8 @@ async function main(argv) {
   }
 
   if (command === "check" || command === "audit") {
-    if (!["text", "json", "github"].includes(flags.format)) {
-      process.stderr.write(`参数错误: 不支持的输出格式 "${flags.format}"，期望 text|json|github。\n`);
+    if (!["text", "json", "github", "sarif"].includes(flags.format)) {
+      process.stderr.write(`参数错误: 不支持的输出格式 "${flags.format}"，期望 text|json|github|sarif。\n`);
       process.exitCode = 2;
       return;
     }

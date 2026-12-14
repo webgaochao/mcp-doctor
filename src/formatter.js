@@ -1,3 +1,116 @@
+const SARIF_SCHEMA_URL = "https://json.schemastore.org/sarif-2.1.0.json";
+const SARIF_INFO_URI = "https://github.com/webgaochao/mcp-doctor";
+
+const RULE_SUMMARIES = {
+  MCP001: "缺失受支持的 MCP 配置根节点",
+  MCP002: "MCP 服务映射为空",
+  MCP003: "单个 server 条目不是对象",
+  MCP004: "server 既缺少 command 也缺少远端 url",
+  MCP005: "server 同时定义了 command 与远端 url",
+  MCP006: "args 不是字符串数组",
+  MCP007: "env、headers 或 http_headers 类型非法",
+  MCP008: "远端 url 格式非法或协议不受支持",
+  MCP009: "找不到指定可执行命令或本地可执行文件",
+  MCP010: "args 引用的本地脚本或目录路径不存在",
+  MCP011: "env、headers 或 http_headers 存在空值或未替换占位符",
+  SEC001: "命中已知高危云/平台凭据格式",
+  SEC002: "Authorization 请求头包含疑似硬编码明文凭证",
+  SEC003: "敏感字段疑似写入明文凭证",
+  SEC004: "远端非本地 MCP 端点使用未加密 http:// 或 ws://",
+  SEC005: "URL 中嵌入认证信息或敏感查询参数",
+  SEC006: "命令或参数包含本机个人主目录绝对路径",
+  SEC007: "通过 npx 或 uvx 启动的包未固定版本号"
+};
+
+/**
+ * 将内部 severity 映射为 SARIF 2.1.0 level。
+ * @param {string} severity
+ * @returns {"error" | "warning" | "note"}
+ */
+function mapSarifLevel(severity) {
+  if (severity === "error") return "error";
+  if (severity === "warn") return "warning";
+  return "note";
+}
+
+/**
+ * 规范化 SARIF artifactLocation URI（统一正斜杠）。
+ * @param {string} filePath
+ */
+function normalizeArtifactUri(filePath) {
+  return String(filePath || "<memory>").replace(/\\/g, "/");
+}
+
+/**
+ * 将 check / audit 诊断报告格式化为 SARIF 2.1.0 JSON 字符串。
+ * @param {object} report
+ */
+function formatSarif(report) {
+  const rules = [];
+  const ruleIndexMap = new Map();
+  const artifactUri = normalizeArtifactUri(report.filePath);
+
+  const results = report.issues.map((item) => {
+    const level = mapSarifLevel(item.severity);
+    let ruleIndex = ruleIndexMap.get(item.ruleId);
+    if (ruleIndex === undefined) {
+      ruleIndex = rules.length;
+      ruleIndexMap.set(item.ruleId, ruleIndex);
+      const summary = RULE_SUMMARIES[item.ruleId] || item.ruleId;
+      rules.push({
+        id: item.ruleId,
+        name: item.ruleId,
+        shortDescription: { text: summary },
+        defaultConfiguration: { level }
+      });
+    }
+
+    return {
+      ruleId: item.ruleId,
+      ruleIndex,
+      level,
+      message: {
+        text: `[${item.field}] ${item.message} 建议：${item.suggestion}`
+      },
+      locations: [
+        {
+          physicalLocation: {
+            artifactLocation: {
+              uri: artifactUri
+            }
+          },
+          logicalLocations: [
+            {
+              name: item.field,
+              fullyQualifiedName: item.field,
+              kind: "member"
+            }
+          ]
+        }
+      ]
+    };
+  });
+
+  const sarif = {
+    $schema: SARIF_SCHEMA_URL,
+    version: "2.1.0",
+    runs: [
+      {
+        tool: {
+          driver: {
+            name: "mcp-doctor",
+            informationUri: SARIF_INFO_URI,
+            rules
+          }
+        },
+        results
+      }
+    ]
+  };
+
+  return `${JSON.stringify(sarif, null, 2)}\n`;
+}
+
 /**
  * 转义 GitHub Actions 注解指令中的特殊字符。
  * @param {string} value
@@ -7,13 +120,17 @@ function escapeGithubAnnotation(value) {
 }
 
 /**
- * 将 check / audit 结果格式化为 text、json 或 github 输出。
+ * 将 check / audit 结果格式化为 text、json、github 或 sarif 输出。
  * @param {object} report
- * @param {"text" | "json" | "github"} [format="text"]
+ * @param {"text" | "json" | "github" | "sarif"} [format="text"]
  */
 export function formatDiagnostics(report, format = "text") {
   if (format === "json") {
     return `${JSON.stringify(report, null, 2)}\n`;
+  }
+
+  if (format === "sarif") {
+    return formatSarif(report);
   }
 
   if (format === "github") {

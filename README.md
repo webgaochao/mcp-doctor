@@ -14,7 +14,7 @@
 - **`audit` 安全审计**：识别疑似硬编码凭据（OpenAI / Anthropic / GitHub / AWS / Slack / Private Key / Bearer Token）、未加密非本地 `http://` 或 `ws://` 端点、URL 凭据参数、本机个人绝对路径及未锁版本的 `npx`/`uvx` 包；报告输出自动脱敏，避免 CI 日志二次泄漏。
 - **`redact` 一键脱敏**：将真实配置中的密钥和本机主目录路径自动替换为 `${ENV_VAR}` 与 `<HOME>`，快速生成可安全提交到 Git 的 `mcp.example.json`。
 - **`diff` 跨配置比对**：对比两份不同客户端或不同环境的 MCP 配置差异（敏感字段值自动脱敏展示）。
-- **零第三方运行时依赖**：仅依赖 Node.js (`>=20`) 内置标准库，支持 `text` / `json` / `github`（GitHub Actions 注解）三种输出格式。
+- **零第三方运行时依赖**：仅依赖 Node.js (`>=20`) 内置标准库，支持 `text` / `json` / `github`（GitHub Actions 注解）/ `sarif`（SARIF 2.1.0）四种输出格式。
 
 ---
 
@@ -86,8 +86,8 @@ MCP 安全审计报告 — examples/mcp.insecure.json
 
 | 命令 | 说明 | 常用选项 |
 | :--- | :--- | :--- |
-| `mcp-doctor check <file>` | 校验配置结构、命令与路径可用性 | `--format text\|json\|github`、`--strict`、`--no-path-check`、`--ignore-rule <ids>` |
-| `mcp-doctor audit <file>` | 检测密钥泄漏、明文传输与路径风险 | `--format text\|json\|github`、`--strict`、`--ignore-rule <ids>` |
+| `mcp-doctor check <file>` | 校验配置结构、命令与路径可用性 | `--format text\|json\|github\|sarif`、`--strict`、`--no-path-check`、`--ignore-rule <ids>` |
+| `mcp-doctor audit <file>` | 检测密钥泄漏、明文传输与路径风险 | `--format text\|json\|github\|sarif`、`--strict`、`--ignore-rule <ids>` |
 | `mcp-doctor redact <file>` | 生成脱敏后的安全示例配置 | `--out <path>`、`--keep-paths`、`--format text\|json` |
 | `mcp-doctor diff <left> <right>` | 对比两份 MCP 配置差异 | `--format text\|json` |
 
@@ -111,6 +111,19 @@ MCP 安全审计报告 — examples/mcp.insecure.json
 ```yaml
 - name: Audit MCP configuration
   run: node bin/mcp-doctor.js audit .vscode/mcp.json --format github --strict
+```
+
+如需接入 GitHub Security / Code Scanning，可导出标准 SARIF 2.1.0 报告并上传：
+
+```yaml
+- name: Audit MCP configuration (SARIF)
+  run: node bin/mcp-doctor.js audit .vscode/mcp.json --format sarif > mcp-doctor.sarif
+  continue-on-error: true
+
+- name: Upload SARIF to GitHub Code Scanning
+  uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: mcp-doctor.sarif
 ```
 
 ---
