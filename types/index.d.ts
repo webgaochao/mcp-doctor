@@ -11,7 +11,7 @@ export interface ParsedServer {
 export interface ParsedConfig {
   filePath: string;
   raw: unknown;
-  format: "mcpServers" | "vscode-servers" | "nested-mcp-servers" | "unknown";
+  format: "mcpServers" | "vscode-servers" | "nested-mcp-servers" | "codex-toml" | "unknown";
   containerPath: string[] | null;
   servers: ParsedServer[];
 }
@@ -92,6 +92,8 @@ export interface DiffReport {
 }
 
 export function parseConfigContent(rawText: string, filePath?: string): ParsedConfig;
+export function parseTomlConfig(rawText: string): Record<string, unknown>;
+export function stripJsonCommentsAndTrailingCommas(rawText: string): string;
 export function loadConfigFile(filePath: string): Promise<ParsedConfig>;
 export function detectTransport(serverConfig: unknown): TransportKind;
 export function checkConfig(parsed: ParsedConfig, options?: CheckOptions): DiagnosticReport;

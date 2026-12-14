@@ -94,3 +94,22 @@ test("CLI --ignore-rule 支持逗号分隔与重复传参并影响退出码", ()
   const invalid = runCli(["audit", "examples/mcp.insecure.json", "--ignore-rule"]);
   assert.equal(invalid.code, 2);
 });
+
+test("CLI 支持 Codex config.toml 的 check、audit 与跨格式 diff（JSON vs TOML）", () => {
+  const checkRes = runCli(["check", "examples/codex.config.toml", "--no-path-check", "--format", "json"]);
+  assert.equal(checkRes.code, 0);
+  const checkJson = JSON.parse(checkRes.stdout);
+  assert.equal(checkJson.format, "codex-toml");
+  assert.equal(checkJson.ok, true);
+  assert.equal(checkJson.serverCount, 2);
+
+  const auditRes = runCli(["audit", "examples/codex.config.toml", "--format", "json"]);
+  assert.equal(auditRes.code, 0);
+  assert.equal(JSON.parse(auditRes.stdout).summary.total, 0);
+
+  const crossDiff = runCli(["diff", "examples/mcp.valid.json", "examples/codex.config.toml", "--format", "json"]);
+  assert.equal(crossDiff.code, 0);
+  const diffJson = JSON.parse(crossDiff.stdout);
+  assert.equal(diffJson.summary.added, 0);
+  assert.equal(diffJson.summary.removed, 0);
+});

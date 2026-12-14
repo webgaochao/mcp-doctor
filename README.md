@@ -1,6 +1,6 @@
 # mcp-doctor
 
-> **English Summary**: Zero-dependency Node.js CLI & library to validate, security-audit, redact, and diff MCP (Model Context Protocol) configuration files (`mcpServers` / VS Code `servers`) across Codex, Claude Code, Cursor, and Windsurf — with built-in JSON and GitHub Actions annotations.
+> **English Summary**: Zero-dependency Node.js CLI & library to validate, security-audit, redact, and diff MCP (Model Context Protocol) configuration files (`mcpServers`, VS Code `servers`, and OpenAI Codex `config.toml`) across Codex, Claude Code, Cursor, and Windsurf — with built-in JSON and GitHub Actions annotations.
 
 **零依赖的 MCP（Model Context Protocol）配置诊断、密钥防泄漏审计、脱敏导出与跨客户端差异比对 CLI 工具。**
 
@@ -10,7 +10,7 @@
 
 ## 核心功能
 
-- **`check` 配置诊断**：兼容常见 MCP 客户端配置结构（`mcpServers`、`servers`、`mcp.servers`）及 JSONC 注释/尾逗号，检查 JSON 合法性、传输字段完整性、本机 `PATH`/脚本路径存在性与未替换占位符。
+- **`check` 配置诊断**：兼容常见 MCP 客户端配置结构（`mcpServers`、VS Code `servers`、`mcp.servers` 与 **OpenAI Codex `config.toml` `[mcp_servers.<name>]`**）及 JSONC 注释/尾逗号，检查合法性、传输字段完整性、本机 `PATH`/脚本路径存在性与未替换占位符。
 - **`audit` 安全审计**：识别疑似硬编码凭据（OpenAI / Anthropic / GitHub / AWS / Slack / Private Key / Bearer Token）、未加密非本地 `http://` 或 `ws://` 端点、URL 凭据参数、本机个人绝对路径及未锁版本的 `npx`/`uvx` 包；报告输出自动脱敏，避免 CI 日志二次泄漏。
 - **`redact` 一键脱敏**：将真实配置中的密钥和本机主目录路径自动替换为 `${ENV_VAR}` 与 `<HOME>`，快速生成可安全提交到 Git 的 `mcp.example.json`。
 - **`diff` 跨配置比对**：对比两份不同客户端或不同环境的 MCP 配置差异（敏感字段值自动脱敏展示）。
@@ -42,8 +42,12 @@ node bin/mcp-doctor.js audit examples/mcp.insecure.json
 # 4. 生成可安全提交到 Git 的脱敏模板
 node bin/mcp-doctor.js redact examples/mcp.insecure.json --out /tmp/mcp.example.json
 
-# 5. 对比两份 MCP 配置文件差异
-node bin/mcp-doctor.js diff examples/mcp.valid.json examples/mcp.insecure.json
+# 5. 对比两份 MCP 配置文件差异（支持 JSON 与 Codex TOML 跨格式对比）
+node bin/mcp-doctor.js diff examples/mcp.valid.json examples/codex.config.toml
+
+# 6. 诊断与审计 OpenAI Codex config.toml
+node bin/mcp-doctor.js check examples/codex.config.toml --no-path-check
+node bin/mcp-doctor.js audit examples/codex.config.toml
 ```
 
 如需全局命令体验，可在仓库目录执行一次：

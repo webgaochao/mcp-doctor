@@ -157,8 +157,8 @@ export function checkConfig(parsed, options = {}) {
       severity: "error",
       server: null,
       field: "$",
-      message: "未找到受支持的 MCP 配置根节点（期望 `mcpServers`、`servers` 或 `mcp.servers` 对象）。",
-      suggestion: "请将 MCP 服务定义放在顶层 `mcpServers` 或 `servers` 对象下。"
+      message: "未找到受支持的 MCP 配置根节点（期望 `mcpServers`、`servers`、`mcp.servers` 或 Codex `mcp_servers` 对象）。",
+      suggestion: "请将 MCP 服务定义放在顶层 `mcpServers` / `servers`（JSON）或 `[mcp_servers.<name>]`（Codex TOML）下。"
     });
     const filtered = filterIgnoredIssues(issues, ignoreRules);
     const summary = summarizeIssues(filtered);
@@ -240,7 +240,7 @@ export function checkConfig(parsed, options = {}) {
       }
     }
 
-    for (const mapKey of ["env", "headers"]) {
+    for (const mapKey of ["env", "headers", "http_headers"]) {
       if (Object.prototype.hasOwnProperty.call(config, mapKey)) {
         const value = config[mapKey];
         if (!isPlainObject(value)) {

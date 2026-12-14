@@ -65,8 +65,8 @@ export function redactConfig(parsed, options = {}) {
     if (!isPlainObject(config)) continue;
     const prefix = `${basePrefix}.${serverName}`;
 
-    // 1. 脱敏 env / headers
-    for (const mapKey of ["env", "headers"]) {
+    // 1. 脱敏 env / headers / Codex http_headers
+    for (const mapKey of ["env", "headers", "http_headers"]) {
       const mapping = config[mapKey];
       if (!isPlainObject(mapping)) continue;
 
