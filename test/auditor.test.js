@@ -91,3 +91,25 @@ test("检测未加密远端协议、URL 敏感参数、硬编码认证头、本�
   assert.ok(ruleIds.has("SEC006"));
   assert.ok(ruleIds.has("SEC007"));
 });
+
+test("ignoreRules 支持大小写不敏感地跳过指定审计规则并同步更新 summary 与 ok 状态", () => {
+  const parsed = parseConfigContent(
+    JSON.stringify({
+      mcpServers: {
+        remote: {
+          url: "http://api.example.com/mcp",
+          args: ["/Users/alice/work/data"]
+        }
+      }
+    })
+  );
+
+  const rawReport = auditConfig(parsed);
+  assert.equal(rawReport.ok, false);
+  assert.equal(rawReport.summary.errors, 1);
+  assert.equal(rawReport.summary.warnings, 1);
+
+  const filtered = auditConfig(parsed, { ignoreRules: ["sec004", "SEC006"] });
+  assert.equal(filtered.ok, true);
+  assert.equal(filtered.summary.total, 0);
+});

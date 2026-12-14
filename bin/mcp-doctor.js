@@ -28,19 +28,20 @@ function getHelpText() {
   return `mcp-doctor — 零依赖 MCP 配置诊断、安全审计、脱敏导出与差异比对工具
 
 用法:
-  mcp-doctor check <config.json> [--format text|json|github] [--strict] [--no-path-check]
-  mcp-doctor audit <config.json> [--format text|json|github] [--strict]
+  mcp-doctor check <config.json> [--format text|json|github] [--strict] [--no-path-check] [--ignore-rule <id1,id2>]
+  mcp-doctor audit <config.json> [--format text|json|github] [--strict] [--ignore-rule <id1,id2>]
   mcp-doctor redact <config.json> [--out <output.json>] [--keep-paths] [--format text|json]
   mcp-doctor diff <left.json> <right.json> [--format text|json]
 
 选项:
-  --format <fmt>   输出格式：text（默认）、json、github（仅 check/audit）
-  --strict         将 warning 也视为失败（返回退出码 1）
-  --no-path-check  check 时跳过本机 PATH 与脚本路径存在性检查
-  --out <file>     redact 时将脱敏结果写入目标文件
-  --keep-paths     redact 时保留本机主目录路径（默认脱敏为 <HOME>）
-  -h, --help       显示帮助信息
-  -v, --version    显示版本号
+  --format <fmt>        输出格式：text（默认）、json、github（仅 check/audit）
+  --strict              将 warning 也视为失败（返回退出码 1）
+  --no-path-check       check 时跳过本机 PATH 与脚本路径存在性检查
+  --ignore-rule <ids>   跳过指定规则编号（逗号分隔或重复传参，如 SEC007,SEC006）
+  --out <file>          redact 时将脱敏结果写入目标文件
+  --keep-paths          redact 时保留本机主目录路径（默认脱敏为 <HOME>）
+  -h, --help            显示帮助信息
+  -v, --version         显示版本号
 
 退出码:
   0  通过 / 执行成功
@@ -60,6 +61,7 @@ function parseArgs(argv) {
     strict: false,
     noPathCheck: false,
     keepPaths: false,
+    ignoreRules: [],
     out: null,
     help: false,
     version: false
@@ -88,6 +90,23 @@ function parseArgs(argv) {
       i += 1;
     } else if (token.startsWith("--format=")) {
       flags.format = token.slice("--format=".length);
+    } else if (token === "--ignore-rule") {
+      const next = argv[i + 1];
+      if (!next || next.startsWith("-")) {
+        throw Object.assign(new Error("参数 `--ignore-rule` 缺少规则编号（例如 SEC007,SEC006）。"), {
+          code: "INVALID_ARGS"
+        });
+      }
+      flags.ignoreRules.push(...next.split(",").map((s) => s.trim()).filter(Boolean));
+      i += 1;
+    } else if (token.startsWith("--ignore-rule=")) {
+      const val = token.slice("--ignore-rule=".length);
+      if (!val.trim()) {
+        throw Object.assign(new Error("参数 `--ignore-rule` 缺少规则编号（例如 SEC007,SEC006）。"), {
+          code: "INVALID_ARGS"
+        });
+      }
+      flags.ignoreRules.push(...val.split(",").map((s) => s.trim()).filter(Boolean));
     } else if (token === "--out") {
       const next = argv[i + 1];
       if (!next || next.startsWith("-")) {
@@ -151,8 +170,11 @@ async function main(argv) {
       const config = await loadConfigFile(args[0]);
       const report =
         command === "check"
-          ? checkConfig(config, { checkPath: !flags.noPathCheck })
-          : auditConfig(config);
+          ? checkConfig(config, {
+              checkPath: !flags.noPathCheck,
+              ignoreRules: flags.ignoreRules
+            })
+          : auditConfig(config, { ignoreRules: flags.ignoreRules });
 
       process.stdout.write(formatDiagnostics(report, flags.format));
       const failed = report.summary.errors > 0 || (flags.strict && report.summary.warnings > 0);
