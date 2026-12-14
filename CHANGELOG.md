@@ -2,6 +2,16 @@
 
 本项目变更记录遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/) 规范，版本号遵循 [Semantic Versioning](https://semver.org/)。
 
+## [0.2.0] - 2026-12-14
+
+### Added
+- 零依赖原生支持 OpenAI Codex CLI 的 `config.toml`（`[mcp_servers.<name>]`、`env`、`http_headers`、多行数组、带引号表名与内联表），打通 `check`、`audit`、`redact` 与跨格式（JSON vs TOML）`diff`，且避免误报 `env_http_headers`（PR #7）。
+- 新增 `examples/codex.config.toml` 脱敏示例配置并导出 `parseTomlConfig()` / `stripJsonCommentsAndTrailingCommas()` API。
+- 新增完整规则参考手册 [docs/rules.md](docs/rules.md)，涵盖 `MCP001`–`MCP011` 与 `SEC001`–`SEC007` 的触发条件、脱敏反例与修复示例（PR #8，Closes #4）。
+
+### Fixed
+- 规范化 `package.json` 中的 `bin` 路径（移除 `./` 前缀）以消除 npm 11 打包告警，并在 `publishConfig` 中显式锁定官方源 `https://registry.npmjs.org/`。
+
 ## [0.1.1] - 2026-12-14
 
 ### Added

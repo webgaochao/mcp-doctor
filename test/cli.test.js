@@ -30,7 +30,7 @@ function runCli(args) {
 test("CLI --version 与 check 正常通过并返回退出码 0", () => {
   const ver = runCli(["--version"]);
   assert.equal(ver.code, 0);
-  assert.equal(ver.stdout.trim(), "0.1.1");
+  assert.equal(ver.stdout.trim(), "0.2.0");
 
   const valid = runCli(["check", "examples/mcp.valid.json", "--no-path-check", "--format", "json"]);
   assert.equal(valid.code, 0);

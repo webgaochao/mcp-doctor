@@ -1,6 +1,6 @@
 {
   "name": "@webgaochao/mcp-doctor",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Zero-dependency CLI to validate, security-audit, redact, and diff MCP (Model Context Protocol) configuration files.",
   "type": "module",
   "main": "./src/index.js",
@@ -12,7 +12,7 @@
     }
   },
   "bin": {
-    "mcp-doctor": "./bin/mcp-doctor.js"
+    "mcp-doctor": "bin/mcp-doctor.js"
   },
   "files": [
     "bin",
@@ -44,7 +44,8 @@
     "node": ">=20.0.0"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "registry": "https://registry.npmjs.org/"
   },
   "repository": {
     "type": "git",
