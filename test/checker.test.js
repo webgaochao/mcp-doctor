@@ -88,3 +88,40 @@ test("PATH 检查能够发现不存在的命令和绝对脚本路径", () => {
   assert.ok(ruleIds.has("MCP009"));
   assert.ok(ruleIds.has("MCP010"));
 });
+
+test("支持解析带单行/块注释与尾逗号的 JSONC，且不破坏字符串内的 URL 双斜杠", () => {
+  const jsonc = `{
+    // VS Code MCP 配置示例
+    "servers": {
+      /* 远端 HTTPS MCP 端点，URL 内含 // 不应被当作注释 */
+      "docs": {
+        "url": "https://mcp.example.com/sse",
+        "headers": {
+          "Authorization": "Bearer \${DOCS_TOKEN}", // 尾逗号测试
+        },
+      },
+      "note": {
+        "command": "node",
+        "args": ["server.js", "literal /* keep */, }",],
+      },
+    },
+  }`;
+
+  const parsed = parseConfigContent(jsonc, ".vscode/mcp.json");
+  const report = checkConfig(parsed, { checkPath: false });
+  assert.equal(report.ok, true);
+  assert.equal(report.serverCount, 2);
+  assert.equal(parsed.raw.servers.docs.url, "https://mcp.example.com/sse");
+  assert.equal(parsed.raw.servers.note.args[1], "literal /* keep */, }");
+});
+
+test("未闭合的块注释或非法尾随语法仍抛出 INVALID_JSON 错误", () => {
+  assert.throws(
+    () => parseConfigContent('{ /* 未闭合注释 "servers": {} }', "broken.jsonc"),
+    (err) => err.code === "INVALID_JSON"
+  );
+  assert.throws(
+    () => parseConfigContent('{ "servers": { "a": { "args": [1, ,] } } }', "double-comma.jsonc"),
+    (err) => err.code === "INVALID_JSON"
+  );
+});
