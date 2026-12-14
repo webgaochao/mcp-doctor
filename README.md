@@ -100,8 +100,9 @@ MCP 安全审计报告 — examples/mcp.insecure.json
 
 ## 规则一览
 
-- **结构与路径检查（`check`）**：`MCP001` 缺失根节点、`MCP002` 空服务列表、`MCP003` 非对象条目、`MCP004` 缺失 `command`/`url`、`MCP005` 传输模式歧义、`MCP006` 非法 `args`、`MCP007` 非法 `env`/`headers`、`MCP008` 非法 URL/协议、`MCP009` 找不到可执行命令、`MCP010` 找不到本地脚本路径、`MCP011` 空值或未替换模板占位符。
+- **结构与路径检查（`check`）**：`MCP001` 缺失根节点、`MCP002` 空服务列表、`MCP003` 非对象条目、`MCP004` 缺失 `command`/`url`、`MCP005` 传输模式歧义、`MCP006` 非法 `args`、`MCP007` 非法 `env`/`headers`/`http_headers`、`MCP008` 非法 URL/协议、`MCP009` 找不到可执行命令、`MCP010` 找不到本地脚本路径、`MCP011` 空值或未替换模板占位符。
 - **安全审计（`audit`）**：`SEC001` 命中已知高危云/平台密钥格式、`SEC002` 硬编码认证请求头、`SEC003` 敏感字段疑似明文凭证、`SEC004` 非本地明文 `http://`/`ws://`、`SEC005` URL 嵌入认证或敏感查询参数、`SEC006` 本机个人主目录绝对路径、`SEC007` `npx`/`uvx` 未固定版本号。
+- 每条规则的详细触发条件、脱敏反例与修复写法请查阅 **[规则参考手册（docs/rules.md）](docs/rules.md)**。
 
 ---
 
